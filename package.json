@@ -1,0 +1,9 @@
+{
+  "name": "pc-remote-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build:file-demo": "node tools/build_file_demo.mjs"
+  }
+}

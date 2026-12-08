@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja" data-theme="a">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141e">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PC リモコン">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>PC リモコン</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./assets/css/base.css">
+  <link rel="stylesheet" href="./assets/css/themes.css">
+</head>
+<body>
+  <div class="app">
+    <header class="masthead">
+      <div class="brand"><span aria-hidden="true">⏻</span><h1>PC リモコン</h1></div>
+      <button class="settings-trigger" id="open-settings" type="button">設定</button>
+    </header>
+    <main>
+      <section id="setup" class="setup panel" hidden aria-labelledby="setup-title">
+        <h2 id="setup-title">私書箱につなぐ</h2>
+        <form id="setup-form">
+          <label for="repo">置き場の名前</label>
+          <input id="repo" name="repo" type="text" placeholder="owner/name" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <label for="token">鍵</label>
+          <input id="token" name="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <button class="button filled" type="submit">つないで保存する</button>
+        </form>
+        <button class="button import" id="import-token" type="button">鍵の JSON を読み込む</button>
+        <input id="token-file" type="file" accept=".json,application/json" hidden>
+        <p id="setup-feedback" class="feedback" role="status" hidden></p>
+        <button class="button import" id="back-to-dashboard" type="button" hidden>リモコンに戻る</button>
+      </section>
+
+      <div id="dashboard" hidden>
+        <section class="state-card panel" id="state-card" aria-labelledby="state-headline">
+          <div class="state-top">
+            <span class="device-label"><span class="device-icon" aria-hidden="true"></span>Windows</span>
+            <span class="age" id="status-age">更新を確認中</span>
+          </div>
+          <div class="state-hero">
+            <span class="state-mark" id="state-symbol" aria-hidden="true">…</span>
+            <h2 id="state-headline">様子を確認しています</h2>
+          </div>
+          <dl class="state-details">
+            <div class="work-detail">
+              <dt>仕事</dt>
+              <dd id="work"></dd>
+              <dd id="work-reasons" class="work-reasons" hidden></dd>
+            </div>
+            <div class="plan-detail"><dt>予約</dt><dd id="reservation"></dd></div>
+          </dl>
+        </section>
+        <p id="connection-error" class="feedback" role="status" hidden></p>
+        <section id="progress" class="progress panel" aria-label="操作の進み具合" hidden>
+          <p class="progress-action" id="progress-action"></p>
+          <p class="progress-stage" id="progress-stage"></p>
+          <p class="progress-detail" id="progress-detail"></p>
+        </section>
+        <p id="announcement" class="sr-only" role="status"></p>
+
+        <section class="operations" aria-labelledby="ordinary-title">
+          <h2 class="section-title" id="ordinary-title">ふだんの操作</h2>
+          <button class="button wake-button" id="wake-button" type="button" data-cmd="wake">
+            <span class="button-icon" aria-hidden="true">⏻</span>
+            <span>起こす<small id="wake-note" hidden>もう起きています</small></span>
+          </button>
+          <div class="button-pair routine-pair">
+            <button class="button" type="button" data-cmd="sleep_when_done">
+              <span class="button-icon" aria-hidden="true">⏳☾</span>
+              <span><small>終わったら</small>眠らせる</span>
+            </button>
+            <button class="button" type="button" data-cmd="shutdown_when_done">
+              <span class="button-icon" aria-hidden="true">⏳×</span>
+              <span><small>終わったら</small>電源を切る</span>
+            </button>
+          </div>
+          <p class="hint" id="routine-hint" hidden></p>
+        </section>
+
+        <button class="button cancel-button filled" id="cancel-button" type="button" data-cmd="cancel" hidden>
+          <span class="button-icon" aria-hidden="true">↩</span><span>取り消す</span>
+          <span id="cancel-count" class="cancel-count" hidden></span>
+        </button>
+
+        <section class="urgent" aria-labelledby="urgent-title">
+          <h2 class="section-title" id="urgent-title">急ぎの操作 <small>確認あり</small></h2>
+          <div class="button-pair">
+            <button class="button" type="button" data-cmd="sleep_now">
+              <span class="button-icon" aria-hidden="true">☾</span><span>今すぐ眠らせる</span>
+            </button>
+            <button class="button" type="button" data-cmd="shutdown_now">
+              <span class="button-icon" aria-hidden="true">×</span><span>今すぐ電源を切る</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="demo panel" id="demo-panel" aria-labelledby="demo-title" hidden>
+          <h2 id="demo-title">試しの画面</h2>
+          <label for="demo-scene">場面</label>
+          <select id="demo-scene">
+            <option value="awake">起きている・仕事中</option>
+            <option value="asleep">眠っている</option>
+            <option value="reserved">予約中</option>
+            <option value="counting">待ち（数えている）</option>
+            <option value="stale">Mac から返事なし</option>
+            <option value="error">鍵のエラー</option>
+          </select>
+          <fieldset class="theme-picker">
+            <legend>見た目</legend>
+            <button type="button" data-theme-pick="a">A 枠線</button>
+            <button type="button" data-theme-pick="b">B 大きなボタン</button>
+            <button type="button" data-theme-pick="c">C 大きな札</button>
+          </fieldset>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-inner">
+      <div class="dialog-top"><h2 id="settings-title">設定</h2><button id="close-settings" type="button" autofocus>閉じる</button></div>
+      <fieldset class="theme-picker">
+        <legend>見た目</legend>
+        <button type="button" data-theme-pick="a">A 枠線</button>
+        <button type="button" data-theme-pick="b">B 大きなボタン</button>
+        <button type="button" data-theme-pick="c">C 大きな札</button>
+      </fieldset>
+      <div class="settings-actions" id="settings-actions">
+        <button class="button" id="change-token" type="button">鍵を入れ直す</button>
+        <button class="button" id="forget-token" type="button">鍵を消す</button>
+      </div>
+      <p class="version">版 <span id="version">2.0.0</span></p>
+    </div>
+  </dialog>
+
+  <dialog id="confirm" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+    <div class="dialog-inner">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-copy"></p>
+      <button class="button filled" id="confirm-back" type="button" autofocus>やめる</button>
+      <button class="button" id="confirm-send" type="button"></button>
+    </div>
+  </dialog>
+  <noscript>PC リモコンを使うには JavaScript を有効にしてください。</noscript>
+  <script>
+    const entry = document.createElement("script");
+    if (location.protocol === "file:") {
+      entry.src = "./assets/js/file-demo.js";
+    } else {
+      entry.type = "module";
+      entry.src = "./assets/js/main.js";
+    }
+    document.head.append(entry);
+  </script>
+</body>
+</html>

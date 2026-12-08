@@ -1,0 +1,54 @@
+/* A は枠をそろえ、今使う操作だけ面を明るくする。 */
+:root[data-theme="a"] .state-card { border: 2px solid var(--border); }
+:root[data-theme="a"] .state-card[data-state="awake"] { border-color: var(--accent); }
+
+/* B は手元のリモコンのように、ボタンを上から 1 列で押せる形。 */
+:root[data-theme="b"] {
+  --bg: #141411;
+  --panel: #20211b;
+  --raised: #282a21;
+  --ink: #fffdf0;
+  --muted: #d1d0bb;
+  --border: #737362;
+  --accent: #fbf1ca;
+  --accent-ink: #252317;
+  --radius: 9px;
+}
+:root[data-theme="b"] .state-hero { margin-block: 8px; }
+:root[data-theme="b"] .state-details { padding-top: 8px; }
+:root[data-theme="b"] .state-card { border-top: 3px solid var(--accent); }
+:root[data-theme="b"] .routine-pair { grid-template-columns: 1fr; }
+:root[data-theme="b"] .operations .button {
+  justify-content: flex-start; gap: 14px; min-height: 62px; padding-inline: 17px;
+  border-radius: 9px; font-size: 1.05rem; text-align: left;
+}
+:root[data-theme="b"] .operations .button small { font-size: .84em; }
+:root[data-theme="b"] .operations .button .button-icon { min-width: 1.75rem; }
+:root[data-theme="b"] .operations .wake-button { min-height: 70px; font-size: 1.21rem; }
+:root[data-theme="b"] .urgent { margin-top: 18px; }
+
+/* C は離れて見ても分かるよう、様子と記号を大きな札で出す。 */
+:root[data-theme="c"] {
+  --bg: #11101e;
+  --panel: #201b35;
+  --raised: #30274c;
+  --ink: #fbf7ff;
+  --muted: #cfc2e3;
+  --border: #76668f;
+  --accent: #e7d7ff;
+  --accent-ink: #221837;
+  --radius: 24px;
+}
+:root[data-theme="c"] .state-card { padding: 16px; background: linear-gradient(155deg, var(--raised), var(--panel) 70%); }
+:root[data-theme="c"] .state-hero { display: grid; justify-items: center; text-align: center; gap: 8px; margin-block: 15px; }
+:root[data-theme="c"] .state-hero h2 { font-size: clamp(1.24rem, 5.2vw, 1.65rem); }
+:root[data-theme="c"] .state-mark { width: 58px; height: 58px; border: 2px solid currentColor; border-radius: 50%; font-size: 1.8rem; }
+:root[data-theme="c"] .state-details { grid-template-columns: repeat(2, minmax(0, 1fr)); border: 0; padding: 0; }
+:root[data-theme="c"] .state-details > div {
+  display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--bg);
+}
+:root[data-theme="c"] .state-details dt { font-size: .78rem; }
+:root[data-theme="c"] .state-details dd:not(.work-reasons) { font-weight: 720; }
+:root[data-theme="c"] .operations .button { flex-direction: column; gap: 3px; min-height: 70px; border-radius: 16px; }
+:root[data-theme="c"] .operations .wake-button { flex-direction: row; gap: 8px; min-height: 52px; }
