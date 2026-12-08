@@ -99,20 +99,19 @@ const fakeResponse = (status, body, headers) => ({
   status, ok: status >= 200 && status < 300, json: async () => body, headers: new Headers(headers),
 });
 
-test("様子の読み取りは、毎回ちがう番号を付け、Safari が断られる見出し・設定を使わない", async () => {
+test("様子の読み取りは ETag を自分で送り、304 で前の様子を返す", async () => {
   const calls = [];
-  const responses = [fakeResponse(200, awake, { ETag: '"first"' }), fakeResponse(200, awake)];
+  const responses = [fakeResponse(200, awake, { ETag: '"first"' }), fakeResponse(304)];
   const client = new GitHubClient(sample, async (url, options) => {
     calls.push([url, options]);
     return responses.shift();
   });
   assert.equal(await client.readStatus(), awake);
   assert.equal(await client.readStatus(), awake);
-  assert.match(calls[1][0], /status\.json\?ref=main&t=\d+$/);
+  assert.match(calls[1][0], /status\.json\?ref=main$/);
+  assert.equal(calls[1][1].headers["If-None-Match"], '"first"');
   assert.equal(calls[1][1].headers.Accept, "application/vnd.github.raw+json");
-  // GitHub がブラウザーに許している見出しだけを送る（Cache-Control・Pragma が付く設定は使わない）。
-  assert.deepEqual(Object.keys(calls[1][1].headers).sort(), ["Accept", "Authorization", "X-GitHub-Api-Version"]);
-  assert.equal(calls[1][1].cache, undefined);
+  assert.equal(calls[1][1].cache, "no-store");
 });
 
 test("書き込みの競合では版を取り直して同じ命令を 1 回送り直す", async () => {
@@ -152,4 +151,18 @@ test("デモは通信なしで 6 つの場面に切り替わる", async () => {
   }
   client.select("error", time);
   await assert.rejects(client.readStatus(null, time + 1), { code: 401 });
+});
+
+test("通信の関数を渡さない時、fetch をブラウザーと同じ決まり（this を付けない）で呼ぶ", async () => {
+  const original = globalThis.fetch;
+  // ブラウザーの fetch は、this が window（か undefined）でないと TypeError を投げる。それをまねる。
+  globalThis.fetch = function (url, options) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return Promise.resolve(fakeResponse(200, awake, { ETag: '"first"' }));
+  };
+  try {
+    assert.equal(await new GitHubClient(sample).readStatus(), awake);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
