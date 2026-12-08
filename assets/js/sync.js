@@ -6,9 +6,11 @@ const RAW_TYPE = "application/vnd.github.raw+json";
 const META_TYPE = "application/vnd.github+json";
 
 class BoxError extends Error {
-  constructor(code) {
+  constructor(code, detail = "") {
     super(String(code));
     this.code = code;
+    // 困った時に、画面に小さく出す手がかり（鍵や置き場の名前は入れない）。
+    this.detail = detail;
   }
 }
 
@@ -49,38 +51,37 @@ export class GitHubClient {
     this.endpoint = `${API}/${repo.split("/").map(encodeURIComponent).join("/")}/contents`;
     this.transport = transport;
     this.status = null;
-    this.etag = null;
     this.sha = null;
   }
 
-  async request(path, { method = "GET", accept = META_TYPE, body, signal, etag } = {}) {
+  async request(path, { method = "GET", accept = META_TYPE, body, signal } = {}) {
     const headers = {
       Accept: accept,
       Authorization: `Bearer ${this.token}`,
       "X-GitHub-Api-Version": API_VERSION,
     };
-    if (etag) headers["If-None-Match"] = etag;
     if (body) headers["Content-Type"] = "application/json";
     const timeout = AbortSignal.timeout(8000);
     const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     try {
-      return await this.transport(`${this.endpoint}/${path}${method === "GET" ? "?ref=main" : ""}`, {
-        method, headers, body, signal: requestSignal, cache: "no-store", redirect: "error",
+      // 古い返事を使わせないために、毎回ちがう番号を付ける（筋トレのアプリと同じやり方）。
+      // fetch の cache: "no-store" や If-None-Match は使わない：iPhone の Safari が Cache-Control などの見出しを足し、
+      // GitHub がそれを許していないので、送る前の確かめ（CORS）で断られる（2026-12-08 に実機で「ネットにつながっていません」になった）。
+      return await this.transport(`${this.endpoint}/${path}${method === "GET" ? `?ref=main&t=${Date.now()}` : ""}`, {
+        method, headers, body, signal: requestSignal, redirect: "error",
       });
     } catch (error) {
       if (signal?.aborted) throw error;
-      throw new BoxError("network");
+      throw new BoxError("network", `${error?.name || "Error"}: ${String(error?.message || "").slice(0, 80)}`);
     }
   }
 
   async readStatus(signal) {
-    const response = await this.request("status.json", { accept: RAW_TYPE, etag: this.etag, signal });
-    if (response.status === 304 && this.status) return this.status;
+    const response = await this.request("status.json", { accept: RAW_TYPE, signal });
     if (!response.ok) throw new BoxError(response.status);
     const status = await readResponse(response);
     if (status?.v !== 1 || !Number.isFinite(status.updated_at) || !status.windows) throw new BoxError("data");
     this.status = status;
-    this.etag = response.headers.get("ETag");
     return status;
   }
 

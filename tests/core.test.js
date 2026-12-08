@@ -99,19 +99,20 @@ const fakeResponse = (status, body, headers) => ({
   status, ok: status >= 200 && status < 300, json: async () => body, headers: new Headers(headers),
 });
 
-test("様子の読み取りは ETag を自分で送り、304 で前の様子を返す", async () => {
+test("様子の読み取りは、毎回ちがう番号を付け、Safari が断られる見出し・設定を使わない", async () => {
   const calls = [];
-  const responses = [fakeResponse(200, awake, { ETag: '"first"' }), fakeResponse(304)];
+  const responses = [fakeResponse(200, awake, { ETag: '"first"' }), fakeResponse(200, awake)];
   const client = new GitHubClient(sample, async (url, options) => {
     calls.push([url, options]);
     return responses.shift();
   });
   assert.equal(await client.readStatus(), awake);
   assert.equal(await client.readStatus(), awake);
-  assert.match(calls[1][0], /status\.json\?ref=main$/);
-  assert.equal(calls[1][1].headers["If-None-Match"], '"first"');
+  assert.match(calls[1][0], /status\.json\?ref=main&t=\d+$/);
   assert.equal(calls[1][1].headers.Accept, "application/vnd.github.raw+json");
-  assert.equal(calls[1][1].cache, "no-store");
+  // GitHub がブラウザーに許している見出しだけを送る（Cache-Control・Pragma が付く設定は使わない）。
+  assert.deepEqual(Object.keys(calls[1][1].headers).sort(), ["Accept", "Authorization", "X-GitHub-Api-Version"]);
+  assert.equal(calls[1][1].cache, undefined);
 });
 
 test("書き込みの競合では版を取り直して同じ命令を 1 回送り直す", async () => {

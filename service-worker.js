@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pc-remote-app-";
-const CACHE_NAME = `${CACHE_PREFIX}2.0.0`;
+const CACHE_NAME = `${CACHE_PREFIX}2.0.1`;
 const APP_SHELL = [
   "./index.html",
   "./manifest.webmanifest",

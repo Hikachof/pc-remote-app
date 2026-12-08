@@ -66,7 +66,7 @@ export function errorMessage(error) {
     case 409:
     case 422: return "命令が重なりました。もう一度押してください";
     case 429: return "利用上限に達しました。少し待ってからお試しください";
-    case "network": return "ネットにつながっていません";
+    case "network": return error.detail ? `GitHub と通信できません（${error.detail}）` : "ネットにつながっていません";
     case "newer": return "すでに新しい操作が送られています";
     case "data": return "様子のメモを読めません";
     case "settings": return "鍵と置き場の名前を確かめてください";
